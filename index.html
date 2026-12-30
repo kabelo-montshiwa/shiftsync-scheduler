@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShiftSync Offline — Warehouse Employee Scheduler</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #d9e1ec;
+    --text: #162032;
+    --muted: #5a677d;
+    --primary: #1b4d7a;
+    --primary-hover: #143b5e;
+    --accent: #0f766e;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* Header & Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .brand span {
+    font-size: 11px;
+    background: rgba(255,255,255,0.18);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.22); }
+  .nav-btn.active {
+    background: #fff;
+    color: var(--primary);
+    border-color: #fff;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 18px auto;
+    padding: 0 16px 40px;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Cards & Layout */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header h2 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--primary);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+
+  /* Forms & Buttons */
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background: #fff;
+  }
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    resize: vertical;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn-secondary {
+    background: var(--surface-alt);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover { background: #e8eef5; }
+  .btn-accent { background: var(--accent); }
+  .btn-accent:hover { background: #0d625b; }
+  .btn-danger { background: var(--danger); }
+  .btn-danger:hover { background: #991b1b; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .row > .field { flex: 1; min-width: 140px; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--surface-alt);
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 700;
+  }
+  tr:hover td { background: #f9fbfe; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-behind { background: var(--danger-bg); color: var(--danger); }
+  .badge-ontrack { background: var(--ok-bg); color: var(--ok); }
+  .badge-ahead { background: var(--warn-bg); color: var(--warn); }
+  .badge-gp { background: #e0e7ff; color: #3730a3; }
+  .badge-off { background: #e2e8f0; color: #475569; }
+  .badge-tier { background: #ccfbf1; color: #115e59; }
+  .badge-dept { background: #dbeafe; color: #1e40af; }
+
+  /* Stat boxes */
+  .stat {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .stat .label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .stat .value { font-size: 22px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+  .stat .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Role Block in Builder */
+  .role-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .role-box-head {
+    background: #eef3f8;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .role-box-title {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 13px;
+  }
+  .pick-list {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    background: #fff;
+  }
+  .pick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .pick-item:hover { background: #f1f5f9; }
+  .pick-item-left { display: flex; align-items: center; gap: 8px; }
+  .pick-item input[type="checkbox"] { width: auto; }
+
+  .muted { color: var(--muted); font-size: 12px; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Print Styles for A4 Sign-In Sheet */
+  .print-only { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 9mm; }
+    body { background: #fff !important; font-size: 8.5pt; color: #000; }
+    .no-print, .topbar, .nav-tabs, .toast { display: none !important; }
+    .print-only { display: block !important; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .tab-panel { display: none !important; }
+    #tab-print.active { display: block !important; }
+    .a4-sheet {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+    .a4-sheet table th { background: #eaeaea !important; color: #000 !important; }
+    .a4-sheet table td, .a4-sheet table th { border: 1px solid #333; padding: 3px 4px; }
+    .role-print-header { background: #f0f0f0 !important; font-weight: bold; }
+  }
+  .a4-sheet table th, .a4-sheet table td {
+    border: 1px solid #cbd5e1;
+  }
+  .a4-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+  .sign-box { height: 18px; min-width: 58px; }
+</style>
+</head>
+<body>
+
+<div class="topbar no-print">
+  <div class="brand">
+    <h1>ShiftSync Offline</h1>
+    <span>LOCAL DESKTOP EDITION</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-btn active" data-tab="builder">Daily Schedule</button>
+    <button class="nav-btn" data-tab="attendance">Attendance Roll-Call</button>
+    <button class="nav-btn" data-tab="fairness">Fairness Tracker</button>
+    <button class="nav-btn" data-tab="roster">Departments & Employees</button>
+    <button class="nav-btn" data-tab="print">A4 Sign-In Sheet</button>
+    <button class="nav-btn" data-tab="settings">Settings & Backup</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ==================== TAB 1: DAILY SCHEDULE BUILDER ==================== -->
+  <div id="tab-builder" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <h2>Build Daily Shift Schedule</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="btn-clone-prev">Clone Previous Shift</button>
+          <button class="btn btn-accent btn-sm" id="btn-save-schedule">Save Schedule</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="sch-date" />
+        </div>
+        <div class="field">
+          <label>Shift</label>
+          <select id="sch-shift">
+            <option value="Day">Day Shift</option>
+            <option value="Midday">Midday Shift</option>
+            <option value="Night">Night Shift</option>
+            <option value="Midnight">Midnight Shift</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Department</label>
+          <select id="sch-dept"></select>
+        </div>
+        <div class="field">
+          <label>Team Label (optional)</label>
+          <input type="text" id="sch-team" placeholder="e.g. TEAM A, TEAM B" />
+        </div>
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" id="sch-start" value="06:45" />
+        </div>
+        <div class="field">
+          <label>End Time</label>
+          <input type="time" id="sch-end" value="18:00" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Supervisor / Posted By</label>
+          <input type="text" id="sch-supervisor" placeholder="Supervisor name" />
+        </div>
+        <div class="field" style="max-width:170px;">
+          <label>Revision Tag</label>
+          <select id="sch-rev">
+            <option value="Standard">Standard</option>
+            <option value="UPDATED">UPDATED</option>
+            <option value="ADDITIONAL">ADDITIONAL</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:180px;">
+          <label>Pay-Tier Weight</label>
+          <div id="sch-tier-display" style="padding:7px 10px; background:var(--surface-alt); border:1px solid var(--border); border-radius:6px; font-weight:700; color:var(--accent);">1.0× Weekday</div>
+        </div>
+        <div class="field">
+          <label>Public Holiday Override</label>
+          <label style="display:flex; align-items:center; gap:6px; padding-top:6px; font-weight:600; color:var(--text);">
+            <input type="checkbox" id="sch-holiday" style="width:auto;" /> Treat as Public Holiday (2.0×)
+          </label>
+        </div>
+      </div>
+
+      <div id="sch-warnings" style="margin-bottom:10px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left: Role Assignment Panels -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Assign Employees by Role</h2>
+            <span class="muted" id="sch-total-pill">0 assigned</span>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <input type="text" id="builder-search" placeholder="Search employee name across department..." />
+          </div>
+          <div id="role-builder-area"></div>
+        </div>
+      </div>
+
+      <!-- Right: WhatsApp Text Preview -->
+      <div>
+        <div class="card" style="position:sticky; top:74px;">
+          <div class="card-header">
+            <h2>WhatsApp Text Output</h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="btn-copy-wa">Copy for WhatsApp</button>
+              <button class="btn btn-secondary btn-sm" id="btn-open-print">View A4 Sheet</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:0;">Sequential numbering matches the A4 clock-in sheet exactly. Paste directly into your WhatsApp group.</p>
+          <textarea id="wa-output" rows="24" readonly></textarea>
+          <div style="margin-top:10px;">
+            <label>Closing Footer Note</label>
+            <input type="text" id="sch-footer" value="PLEASE REPORT TO WORK AS PER THE SCHEDULE. ABSENTEEISM WILL NOT BE TOLERATED." />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Saved Group Messages (One by One)</h2>
+            <span class="muted" id="wa-queue-count">0 saved</span>
+          </div>
+          <p class="muted" style="margin-top:0;">Each saved schedule stays separate (e.g. Outbound Day Shift, Inbound Night Shift) so supervisors post one message at a time without merging departments.</p>
+          <div id="wa-queue-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: ATTENDANCE ROLL-CALL ==================== -->
+  <div id="tab-attendance" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2>Scheduled Roster View</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="btn-att-copy-wa">Copy WhatsApp Text</button>
+          <button class="btn btn-sm" id="btn-att-open-print">Open A4 Sheet</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Select Saved Schedule</label>
+          <select id="att-schedule-select"></select>
+        </div>
+        <div class="field">
+          <label>Filter by Role</label>
+          <select id="att-filter">
+            <option value="ALL">All Roles</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;" id="att-stats"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Role</th>
+              <th>Employee Name</th>
+              <th>Shift / Window</th>
+            </tr>
+          </thead>
+          <tbody id="att-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: FAIRNESS & PAY CYCLE ==================== -->
+  <div id="tab-fairness" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2>Fairness &amp; Scheduling Balance Tracker</h2>
+        <button class="btn btn-secondary btn-sm" id="btn-export-csv">Export CSV</button>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <div class="field" style="max-width:200px;">
+          <label>Department Filter</label>
+          <select id="fair-dept"></select>
+        </div>
+        <div class="field" style="max-width:220px;">
+          <label>Role Filter</label>
+          <select id="fair-role"></select>
+        </div>
+        <div class="field" style="max-width:210px;">
+          <label>Tracking Window</label>
+          <select id="fair-window-mode">
+            <option value="current">Current Week (Auto-Resets)</option>
+            <option value="all">All Saved History</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Active Period (Editable in Settings)</label>
+          <div id="fair-window-label" style="padding:7px 10px; background:var(--surface-alt); border:1px solid var(--border); border-radius:6px; font-weight:600;"></div>
+        </div>
+        <div class="field">
+          <label>Search Employee</label>
+          <input type="text" id="fair-search" placeholder="Filter by name..." />
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;" id="fair-stats"></div>
+      <p class="muted" style="margin-top:0;">
+        Fairness guidance compares each employee's <strong>Shifts Scheduled</strong> against the average for the selected department/role so supervisors can easily spot who is getting fewer shifts.
+      </p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Home Dept / Role</th>
+              <th>Scheduled</th>
+              <th>Guidance</th>
+            </tr>
+          </thead>
+          <tbody id="fair-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 4: DEPARTMENTS & EMPLOYEES ==================== -->
+  <div id="tab-roster" class="tab-panel">
+    <div class="grid-2">
+      <!-- Departments & Roles -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Departments & Roles</h2>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <div class="field">
+            <label>New Department Name</label>
+            <input type="text" id="new-dept-name" placeholder="e.g. RETURNS, SORTATION" />
+          </div>
+          <button class="btn btn-sm" id="btn-add-dept">Add Dept</button>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <div class="field">
+            <label>Add Role Under Department</label>
+            <select id="role-dept-select"></select>
+          </div>
+          <div class="field">
+            <label>Role / Zone Name</label>
+            <input type="text" id="new-role-name" placeholder="e.g. PICKERS, STOWERS" />
+          </div>
+
+          <button class="btn btn-sm btn-accent" id="btn-add-role">Add Role</button>
+        </div>
+        <div id="dept-list-area"></div>
+      </div>
+
+      <!-- Employee Directory -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Add Employee</h2>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Full Name</label>
+            <input type="text" id="emp-name" placeholder="e.g. Thabo Ndlovu" />
+          </div>
+          <div class="field">
+            <label>Department</label>
+            <select id="emp-dept"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <div class="field">
+            <label>Default Role</label>
+            <select id="emp-role"></select>
+          </div>
+
+          <div class="field" style="max-width:120px;">
+            <label>Shift Pref</label>
+            <select id="emp-shift">
+              <option value="Any">Any</option>
+              <option value="Day">Day</option>
+              <option value="Midday">Midday</option>
+              <option value="Night">Night</option>
+              <option value="Midnight">Midnight</option>
+            </select>
+          </div>
+          <button class="btn btn-accent" id="btn-add-emp">Add Employee</button>
+        </div>
+
+        <div style="margin-top:14px; padding:12px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <label style="margin:0; color:var(--primary);">Bulk Paste / Import Names from Text File</label>
+            <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer;">
+              Load .txt File
+              <input type="file" id="bulk-txt-file" accept=".txt,.csv,text/plain" style="display:none;" />
+            </label>
+          </div>
+          <p class="muted" style="margin:0 0 8px 0;">Paste one name per line (numbered lines like <code>1. Thabo Ndlovu</code> are cleaned automatically). Uses the Department, Default Role, and Shift Pref selected above.</p>
+          <textarea id="bulk-emp-text" rows="5" placeholder="1. Thabo Ndlovu&#10;2. Lerato Molefe - GP&#10;3. Sipho Dlamini"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <span class="muted" id="bulk-preview-count">0 names ready</span>
+            <button type="button" class="btn btn-sm" id="btn-bulk-add-emp">Import Names</button>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+        <div class="row" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Filter Directory by Dept</label>
+            <select id="emp-filter-dept"></select>
+          </div>
+          <div class="field">
+            <label>Filter by Role</label>
+            <select id="emp-filter-role"></select>
+          </div>
+          <div class="field">
+            <label>Search Name</label>
+            <input type="text" id="emp-filter-search" placeholder="Type to search..." />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="emp-select-all" style="width:auto;" />
+            Select all shown (<span id="emp-selected-count">0</span> selected)
+          </label>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-bulk-remove-emp" disabled>Remove Selected</button>
+        </div>
+        <div style="max-height:360px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;"></th>
+                <th>Name</th>
+                <th>Dept / Role</th>
+                <th>Pref</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="emp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 5: A4 PRINTABLE SIGN-IN SHEET ==================== -->
+  <div id="tab-print" class="tab-panel">
+    <div class="card no-print">
+      <div class="card-header">
+        <h2>A4 Clock-In Sign-In Sheet</h2>
+        <button class="btn" onclick="window.print()">Print A4 Sheet</button>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:360px;">
+          <label>Choose Schedule</label>
+          <select id="print-schedule-select"></select>
+        </div>
+        <div class="muted">Numbers match the WhatsApp text broadcast so workers find their exact line when ticking off.</div>
+      </div>
+    </div>
+
+    <div class="card a4-sheet" id="a4-sheet-area"></div>
+  </div>
+
+  <!-- ==================== TAB 6: SETTINGS & BACKUP ==================== -->
+  <div id="tab-settings" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Pay Cycle & Multipliers</h2>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <div class="field">
+            <label>Pay-Week Start Day (Editable Cut-Off)</label>
+            <select id="set-week-start">
+              <option value="5">Friday (Fri–Thu)</option>
+              <option value="4">Thursday (Thu–Wed)</option>
+              <option value="3">Wednesday (Wed–Tue)</option>
+              <option value="1">Monday (Mon–Sun)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="field">
+            <label>Weekday Multiplier</label>
+            <input type="number" step="0.1" id="set-mult-wk" value="1.0" />
+          </div>
+          <div class="field">
+            <label>Saturday Multiplier</label>
+            <input type="number" step="0.1" id="set-mult-sat" value="1.5" />
+          </div>
+          <div class="field">
+            <label>Sunday / Holiday Mult.</label>
+            <input type="number" step="0.1" id="set-mult-sun" value="2.0" />
+          </div>
+        </div>
+        <button class="btn btn-accent" id="btn-save-settings">Save Settings</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Offline Data Backup / Handoff</h2>
+        </div>
+        <p class="muted" style="margin-top:0;">All data is stored locally in this browser with zero internet required. Export a JSON backup to pass the latest schedules and attendance between Day-shift and Night-shift laptops.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <button class="btn" id="btn-export-json">Export Backup (.json)</button>
+          <label class="btn btn-secondary" style="margin:0; cursor:pointer;">
+            Import Backup (.json)
+            <input type="file" id="input-import-json" accept=".json" style="display:none;" />
+          </label>
+          <button class="btn btn-secondary" id="btn-clear-schedules" style="border-color:var(--warn); color:var(--warn);">Clear Schedules Only</button>
+          <button class="btn btn-danger" id="btn-reset-demo">Reset to Sample Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = "shiftsync_offline_v1";
+
+  const DEFAULT_DATA = {
+    settings: {
+      weekStartDay: 5, // Friday
+      multWeekday: 1.0,
+      multSaturday: 1.5,
+      multSunday: 2.0
+    },
+    departments: [
+      {
+        id: "d-cret", name: "C-RET",
+        roles: [
+          { id: "r-cret-tl", name: "TEAM LEADER", target: 1 },
+          { id: "r-cret-ps", name: "PROBLEM SOLVER", target: 3 },
+          { id: "r-cret-rec", name: "RECEIVERS", target: 8 },
+          { id: "r-cret-stw", name: "STOWERS", target: 2 },
+          { id: "r-cret-iol-tl", name: "TEAM LEADER - IOL", target: 1 },
+          { id: "r-cret-iol-ps", name: "PROBLEM SOLVER - IOL", target: 1 }
+        ]
+      },
+      {
+        id: "d-icqa", name: "ICQA",
+        roles: [
+          { id: "r-icqa-tl", name: "Team Leader", target: 1 },
+          { id: "r-icqa-ps", name: "PS", target: 6 },
+          { id: "r-icqa-sbc", name: "SBC", target: 10 },
+          { id: "r-icqa-cc", name: "(CC) CYCLE COUNT", target: 10 },
+          { id: "r-icqa-erdr", name: "ERDR", target: 2 },
+          { id: "r-icqa-mhe", name: "MHE DRIVER", target: 1 }
+        ]
+      },
+      {
+        id: "d-inb", name: "INBOUND",
+        roles: [
+          { id: "r-inb-dtl", name: "Dock TEAM LEADER", target: 1 },
+          { id: "r-inb-unl", name: "Unloaders (Dock)", target: 6 },
+          { id: "r-inb-rec", name: "Receivers", target: 10 },
+          { id: "r-inb-stw", name: "Stowers", target: 12 },
+          { id: "r-inb-ws", name: "Waterspiders (Receiving)", target: 3 },
+          { id: "r-inb-iss", name: "ISS TEAM", target: 6 }
+        ]
+      },
+      {
+        id: "d-out", name: "OUTBOUND",
+        roles: [
+          { id: "r-out-ptl", name: "PICKING TEAM LEADER", target: 1 },
+          { id: "r-out-pl", name: "PICKING LEADS", target: 4 },
+          { id: "r-out-pick", name: "PICKERS", target: 15 },
+          { id: "r-out-pack", name: "PACKERS", target: 10 },
+          { id: "r-out-wr", name: "WRANGLERS", target: 6 },
+          { id: "r-out-sd", name: "SHIPDOCK CLERK", target: 4 }
+        ]
+      }
+    ],
+    employees: [
+      // C-RET
+      { id: "e1", name: "Nali Beja", deptId: "d-cret", roleId: "r-cret-tl", tag: "Main", pref: "Day" },
+      { id: "e2", name: "Joseph Moorosi", deptId: "d-cret", roleId: "r-cret-tl", tag: "Main", pref: "Night" },
+      { id: "e3", name: "Khanyisile Maroga", deptId: "d-cret", roleId: "r-cret-ps", tag: "Main", pref: "Day" },
+      { id: "e4", name: "Thabiso Ndlovu", deptId: "d-cret", roleId: "r-cret-ps", tag: "Main", pref: "Any" },
+      { id: "e5", name: "Sabeliwe Mthethwa", deptId: "d-cret", roleId: "r-cret-ps", tag: "Main", pref: "Any" },
+      { id: "e6", name: "Fridah Mohlalamobe", deptId: "d-cret", roleId: "r-cret-rec", tag: "Main", pref: "Any" },
+      { id: "e7", name: "Nsovo Mboweni", deptId: "d-cret", roleId: "r-cret-rec", tag: "Main", pref: "Any" },
+      { id: "e8", name: "Simphiwe Nhlabathi", deptId: "d-cret", roleId: "r-cret-rec", tag: "Main", pref: "Any" },
+      { id: "e9", name: "Lizzy Kgoadi", deptId: "d-cret", roleId: "r-cret-rec", tag: "Main", pref: "Any" },
+      { id: "e10", name: "Owen Mabuza", deptId: "d-cret", roleId: "r-cret-stw", tag: "Main", pref: "Any" },
+      // ICQA
+      { id: "e11", name: "Darios Ramafalo", deptId: "d-icqa", roleId: "r-icqa-tl", tag: "Main", pref: "Day" },
+      { id: "e12", name: "Paul Mooke", deptId: "d-icqa", roleId: "r-icqa-tl", tag: "Main", pref: "Night" },
+      { id: "e13", name: "Marvin Tshibungu", deptId: "d-icqa", roleId: "r-icqa-ps", tag: "Main", pref: "Day" },
+      { id: "e14", name: "Thabiso Gumede", deptId: "d-icqa", roleId: "r-icqa-ps", tag: "Main", pref: "Any" },
+      { id: "e15", name: "Sipho Tshabalala", deptId: "d-icqa", roleId: "r-icqa-sbc", tag: "Main", pref: "Any" },
+      { id: "e16", name: "Lydia Chabalala", deptId: "d-icqa", roleId: "r-icqa-sbc", tag: "GP", pref: "Day" },
+      { id: "e17", name: "Accept Ndlovu", deptId: "d-icqa", roleId: "r-icqa-sbc", tag: "GP", pref: "Any" },
+      // INBOUND
+      { id: "e18", name: "Promise Hlaise", deptId: "d-inb", roleId: "r-inb-dtl", tag: "Main", pref: "Day" },
+      { id: "e19", name: "Dan Kekae", deptId: "d-inb", roleId: "r-inb-unl", tag: "Main", pref: "Day" },
+      { id: "e20", name: "Kagiso Baladzi", deptId: "d-inb", roleId: "r-inb-unl", tag: "Main", pref: "Day" },
+      { id: "e21", name: "Helter Myeni", deptId: "d-inb", roleId: "r-inb-rec", tag: "Main", pref: "Day" },
+      { id: "e22", name: "Ronald Munyai", deptId: "d-inb", roleId: "r-inb-rec", tag: "Main", pref: "Day" },
+      { id: "e23", name: "Banele Sombo", deptId: "d-inb", roleId: "r-inb-stw", tag: "Main", pref: "Day" },
+      // OUTBOUND
+      { id: "e24", name: "Lazurus Morwasetla", deptId: "d-out", roleId: "r-out-ptl", tag: "Main", pref: "Day" },
+      { id: "e25", name: "Itumeleng Ramatabane", deptId: "d-out", roleId: "r-out-pl", tag: "Main", pref: "Day" },
+      { id: "e26", name: "Levyn Makgakga", deptId: "d-out", roleId: "r-out-pl", tag: "Main", pref: "Day" },
+      { id: "e27", name: "Kabelo Montshiwa", deptId: "d-out", roleId: "r-out-pick", tag: "Main", pref: "Any" },
+      { id: "e28", name: "Mfundo Makukule", deptId: "d-out", roleId: "r-out-pick", tag: "Main", pref: "Day" },
+      { id: "e29", name: "Hlulani Mabunda", deptId: "d-out", roleId: "r-out-pick", tag: "Main", pref: "Day" },
+      { id: "e30", name: "Buhle Ndebele", deptId: "d-out", roleId: "r-out-pick", tag: "Main", pref: "Day" },
+      { id: "e31", name: "Bonolo Masha", deptId: "d-out", roleId: "r-out-pack", tag: "Main", pref: "Day" },
+      { id: "e32", name: "Lolo Ndlovu", deptId: "d-out", roleId: "r-out-pack", tag: "Main", pref: "Day" }
+    ],
+    schedules: []
+  };
+
+  // Seed one sample schedule if none exist
+  function seedSampleSchedule(d) {
+    const today = new Date().toISOString().slice(0, 10);
+    d.schedules.push({
+      id: "sch-sample-1",
+      date: today,
+      shift: "Day",
+      deptId: "d-cret",
+      team: "",
+      startTime: "07:30",
+      endTime: "17:30",
+      supervisor: "Day Supervisor",
+      revision: "Standard",
+      isHoliday: false,
+      footer: "PLEASE REPORT TO WORK AS PER THE SCHEDULE. ABSENTEEISM WILL NOT BE TOLERATED.",
+      entries: [
+        { roleId: "r-cret-tl", empId: "e1", status: "Present", flagOff: false, note: "" },
+        { roleId: "r-cret-ps", empId: "e3", status: "Present", flagOff: false, note: "" },
+        { roleId: "r-cret-ps", empId: "e4", status: "Absent", flagOff: false, note: "No-show" },
+        { roleId: "r-cret-rec", empId: "e6", status: "Present", flagOff: false, note: "" },
+        { roleId: "r-cret-rec", empId: "e7", status: "Present", flagOff: false, note: "" },
+        { roleId: "r-cret-rec", empId: "e8", status: "OFF", flagOff: true, note: "Rest day" },
+        { roleId: "r-cret-stw", empId: "e10", status: "Present", flagOff: false, note: "" }
+      ]
+    });
+  }
+
+  let data = loadData();
+  let currentDraft = {
+    entries: [] // { roleId, empId, flagOff }
+  };
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    const fresh = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    seedSampleSchedule(fresh);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function uid(prefix) {
+    return prefix + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function getDept(id) { return data.departments.find(d => d.id === id); }
+  function getEmp(id) { return data.employees.find(e => e.id === id); }
+  function getRole(deptId, roleId) {
+    const d = getDept(deptId);
+    return d ? d.roles.find(r => r.id === roleId) : null;
+  }
+
+  function formatDateDisplay(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function getDayName(iso) {
+    const dt = new Date(iso + "T12:00:00");
+    return dt.toLocaleDateString("en-GB", { weekday: "long" });
+  }
+
+  function getPayMultiplier(iso, isHoliday) {
+    if (isHoliday) return { mult: Number(data.settings.multSunday), label: "Public Holiday" };
+    const dt = new Date(iso + "T12:00:00");
+    const day = dt.getDay(); // 0 Sun, 6 Sat
+    if (day === 0) return { mult: Number(data.settings.multSunday), label: "Sunday" };
+    if (day === 6) return { mult: Number(data.settings.multSaturday), label: "Saturday" };
+    return { mult: Number(data.settings.multWeekday), label: "Weekday" };
+  }
+
+  function getCurrentPayWindow(refIso) {
+    const ref = refIso ? new Date(refIso + "T12:00:00") : new Date();
+    const startDow = Number(data.settings.weekStartDay); // 5=Fri
+    const diff = (ref.getDay() - startDow + 7) % 7;
+    const start = new Date(ref);
+    start.setDate(ref.getDate() - diff);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const fmt = x => x.toISOString().slice(0, 10);
+    return { start: fmt(start), end: fmt(end) };
+  }
+
+  function computeFairnessMetrics(deptIdFilter, roleIdFilter, windowMode = "current") {
+    const win = getCurrentPayWindow();
+    const statsMap = {};
+    data.employees.forEach(emp => {
+      if (deptIdFilter && deptIdFilter !== "ALL" && emp.deptId !== deptIdFilter) return;
+      if (roleIdFilter && roleIdFilter !== "ALL" && emp.roleId !== roleIdFilter) return;
+      statsMap[emp.id] = {
+        emp,
+        scheduled: 0,
+        present: 0,
+        absent: 0,
+        off: 0
+      };
+    });
+
+    data.schedules.forEach(sch => {
+      if (windowMode === "current" && (sch.date < win.start || sch.date > win.end)) return;
+
+      sch.entries.forEach(en => {
+        const rec = statsMap[en.empId];
+        if (!rec) return;
+        rec.scheduled += 1;
+      });
+    });
+
+    const rows = Object.values(statsMap);
+    const avgScheduled = rows.length ? rows.reduce((s, r) => s + r.scheduled, 0) / rows.length : 0;
+    rows.forEach(r => {
+      if (r.scheduled < avgScheduled - 0.5) r.guidance = "Behind";
+      else if (r.scheduled > avgScheduled + 0.5) r.guidance = "Ahead";
+      else r.guidance = "On Track";
+    });
+    rows.sort((a, b) => a.scheduled - b.scheduled || a.emp.name.localeCompare(b.emp.name));
+    return { rows, avgScheduled, win };
+  }
+
+  /* ==================== NAV ==================== */
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "attendance") renderAttendanceTab();
+      if (btn.dataset.tab === "fairness") renderFairnessTab();
+      if (btn.dataset.tab === "roster") renderRosterTab();
+      if (btn.dataset.tab === "print") renderPrintTab();
+      if (btn.dataset.tab === "settings") renderSettingsTab();
+    });
+  });
+
+  /* ==================== TAB 1: BUILDER ==================== */
+  function populateDeptSelects() {
+    const ids = ["sch-dept", "fair-dept", "role-dept-select", "emp-dept", "emp-filter-dept"];
+    ids.forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = "";
+      if (id === "fair-dept" || id === "emp-filter-dept") {
+        const o = document.createElement("option");
+        o.value = "ALL"; o.textContent = "All Departments";
+        sel.appendChild(o);
+      }
+      data.departments.forEach(d => {
+        const o = document.createElement("option");
+        o.value = d.id; o.textContent = d.name;
+        sel.appendChild(o);
+      });
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
+    populateEmpRoleSelect();
+    populateEmpFilterRoleSelect();
+    populateFairFilterRoleSelect();
+  }
+
+  function populateFairFilterRoleSelect() {
+    const deptFilter = document.getElementById("fair-dept")?.value || "ALL";
+    const sel = document.getElementById("fair-role");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = "";
+    const allOpt = document.createElement("option");
+    allOpt.value = "ALL";
+    allOpt.textContent = "All Roles";
+    sel.appendChild(allOpt);
+
+    const roles = [];
+    if (deptFilter === "ALL") {
+      data.departments.forEach(d => d.roles.forEach(r => roles.push({ id: r.id, label: `${d.name} — ${r.name}` })));
+    } else {
+      const d = getDept(deptFilter);
+      if (d) d.roles.forEach(r => roles.push({ id: r.id, label: r.name }));
+    }
+    roles.forEach(r => {
+      const o = document.createElement("option");
+      o.value = r.id;
+      o.textContent = r.label;
+      sel.appendChild(o);
+    });
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    else sel.value = "ALL";
+  }
+
+  function populateEmpFilterRoleSelect() {
+    const deptFilter = document.getElementById("emp-filter-dept")?.value || "ALL";
+    const sel = document.getElementById("emp-filter-role");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = "";
+    const allOpt = document.createElement("option");
+    allOpt.value = "ALL";
+    allOpt.textContent = "All Roles";
+    sel.appendChild(allOpt);
+
+    const roles = [];
+    if (deptFilter === "ALL") {
+      data.departments.forEach(d => d.roles.forEach(r => roles.push({ id: r.id, label: `${d.name} — ${r.name}` })));
+    } else {
+      const d = getDept(deptFilter);
+      if (d) d.roles.forEach(r => roles.push({ id: r.id, label: r.name }));
+    }
+    roles.forEach(r => {
+      const o = document.createElement("option");
+      o.value = r.id;
+      o.textContent = r.label;
+      sel.appendChild(o);
+    });
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    else sel.value = "ALL";
+  }
+
+  function populateEmpRoleSelect() {
+    const deptId = document.getElementById("emp-dept").value;
+    const sel = document.getElementById("emp-role");
+    sel.innerHTML = "";
+    const d = getDept(deptId);
+    if (!d) return;
+    d.roles.forEach(r => {
+      const o = document.createElement("option");
+      o.value = r.id; o.textContent = r.name;
+      sel.appendChild(o);
+    });
+  }
+
+  function updateTierDisplay() {
+    const iso = document.getElementById("sch-date").value;
+    const hol = document.getElementById("sch-holiday").checked;
+    const tier = getPayMultiplier(iso, hol);
+    document.getElementById("sch-tier-display").textContent = `${tier.mult.toFixed(1)}× ${tier.label}`;
+  }
+
+  function renderRoleBuilder() {
+    const deptId = document.getElementById("sch-dept").value;
+    const search = (document.getElementById("builder-search").value || "").toLowerCase();
+    const d = getDept(deptId);
+    const area = document.getElementById("role-builder-area");
+    const prevScrollTops = {};
+    area.querySelectorAll(".pick-list[data-role]").forEach(el => {
+      prevScrollTops[el.dataset.role] = el.scrollTop;
+    });
+    const prevWindowScroll = window.scrollY;
+    area.innerHTML = "";
+    if (!d) return;
+
+    const { rows: fairRows } = computeFairnessMetrics("ALL", "ALL", "current");
+    const fairById = {};
+    fairRows.forEach(r => fairById[r.emp.id] = r);
+
+    const deptEmps = data.employees
+      .filter(e => e.deptId === deptId)
+      .filter(e => !search || e.name.toLowerCase().includes(search));
+
+    // Duplicate check across draft
+    const seen = {};
+    currentDraft.entries.forEach(en => {
+      seen[en.empId] = (seen[en.empId] || 0) + 1;
+    });
+    const dups = Object.keys(seen).filter(k => seen[k] > 1).map(id => getEmp(id)?.name).filter(Boolean);
+    const warnEl = document.getElementById("sch-warnings");
+    warnEl.innerHTML = dups.length
+      ? `<div style="background:var(--warn-bg); color:var(--warn); padding:8px 12px; border-radius:6px; font-size:12px; font-weight:600;">Warning: Assigned in multiple roles on this shift: ${dups.join(", ")}</div>`
+      : "";
+
+    d.roles.forEach(role => {
+      const assigned = currentDraft.entries.filter(en => en.roleId === role.id);
+      const box = document.createElement("div");
+      box.className = "role-box";
+      box.innerHTML = `
+        <div class="role-box-head">
+          <div class="role-box-title">${role.name}</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-ontrack">
+              ${assigned.filter(a => !a.flagOff).length} scheduled
+            </span>
+            <button type="button" class="btn btn-sm btn-secondary role-sel-all">Select All</button>
+            <button type="button" class="btn btn-sm btn-secondary role-clear-all">Clear</button>
+          </div>
+        </div>
+        <div style="padding:8px;">
+          <div class="pick-list" data-role="${role.id}"></div>
+        </div>
+      `;
+      box.querySelector(".role-sel-all").addEventListener("click", () => {
+        sorted.forEach(emp => {
+          if (!currentDraft.entries.some(x => x.roleId === role.id && x.empId === emp.id)) {
+            currentDraft.entries.push({ roleId: role.id, empId: emp.id, flagOff: false, status: "Scheduled", note: "" });
+          }
+        });
+        renderRoleBuilder();
+        updateWhatsAppPreview();
+      });
+      box.querySelector(".role-clear-all").addEventListener("click", () => {
+        const idsToRemove = new Set(sorted.map(emp => emp.id));
+        currentDraft.entries = currentDraft.entries.filter(x => !(x.roleId === role.id && idsToRemove.has(x.empId)));
+        renderRoleBuilder();
+        updateWhatsAppPreview();
+      });
+      const listEl = box.querySelector(".pick-list");
+      const roleEmps = deptEmps.filter(emp => emp.roleId === role.id);
+      const sorted = [...roleEmps].sort((a, b) => {
+        const fa = fairById[a.id]?.scheduled ?? 0;
+        const fb = fairById[b.id]?.scheduled ?? 0;
+        return fa - fb || a.name.localeCompare(b.name);
+      });
+
+      if (!sorted.length) {
+        listEl.innerHTML = `<div class="muted" style="padding:6px;">No employees assigned to this role.</div>`;
+      } else {
+        sorted.forEach(emp => {
+          const entry = assigned.find(en => en.empId === emp.id);
+          const f = fairById[emp.id];
+          const badgeClass = f?.guidance === "Behind" ? "badge-behind" : (f?.guidance === "Ahead" ? "badge-ahead" : "badge-ontrack");
+          const schedCnt = f ? f.scheduled : 0;
+          const item = document.createElement("div");
+          item.className = "pick-item";
+          item.innerHTML = `
+            <div class="pick-item-left">
+              <input type="checkbox" ${entry ? "checked" : ""} />
+              <span><strong>${emp.name}</strong></span>
+              <span class="badge ${badgeClass}" title="Shifts scheduled in current week">S:${schedCnt} ${f ? f.guidance : ""}</span>
+            </div>
+            <div>
+              ${entry ? `<button type="button" class="btn btn-sm ${entry.flagOff ? 'btn-danger' : 'btn-secondary'} off-toggle">${entry.flagOff ? 'OFF' : 'Working'}</button>` : ""}
+            </div>
+          `;
+          const cb = item.querySelector("input[type='checkbox']");
+          const toggleSelection = () => {
+            const exists = currentDraft.entries.some(x => x.roleId === role.id && x.empId === emp.id);
+            if (!exists) {
+              currentDraft.entries.push({ roleId: role.id, empId: emp.id, flagOff: false, status: "Scheduled", note: "" });
+            } else {
+              currentDraft.entries = currentDraft.entries.filter(x => !(x.roleId === role.id && x.empId === emp.id));
+            }
+            renderRoleBuilder();
+            updateWhatsAppPreview();
+          };
+          cb.addEventListener("click", (ev) => ev.stopPropagation());
+          cb.addEventListener("change", toggleSelection);
+          item.addEventListener("click", toggleSelection);
+          const offBtn = item.querySelector(".off-toggle");
+          if (offBtn) {
+            offBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              entry.flagOff = !entry.flagOff;
+              entry.status = entry.flagOff ? "OFF" : "Scheduled";
+              renderRoleBuilder();
+              updateWhatsAppPreview();
+            });
+          }
+          listEl.appendChild(item);
+        });
+      }
+      area.appendChild(box);
+    });
+
+    const activeCount = currentDraft.entries.filter(x => !x.flagOff).length;
+    document.getElementById("sch-total-pill").textContent = `${activeCount} active / ${currentDraft.entries.length} listed`;
+    area.querySelectorAll(".pick-list[data-role]").forEach(el => {
+      if (prevScrollTops[el.dataset.role] !== undefined) {
+        el.scrollTop = prevScrollTops[el.dataset.role];
+      }
+    });
+    window.scrollTo(0, prevWindowScroll);
+    updateWhatsAppPreview();
+  }
+
+  function sortEntriesAlpha(entries) {
+    return [...entries].sort((a, b) => {
+      const na = (getEmp(a.empId)?.name || "").toLowerCase();
+      const nb = (getEmp(b.empId)?.name || "").toLowerCase();
+      return na.localeCompare(nb, "en", { sensitivity: "base" });
+    });
+  }
+
+  function buildWhatsAppText(sch) {
+    const d = getDept(sch.deptId);
+    if (!d) return "";
+    const lines = [];
+    if (sch.revision === "UPDATED") lines.push("*UPDATED*");
+    if (sch.revision === "ADDITIONAL") lines.push("*ADDITIONAL SCHEDULE*");
+    if (sch.team && sch.team.trim()) lines.push(`_${sch.team.trim().toUpperCase()}_`);
+    lines.push(`_${d.name} SCHEDULE_`);
+    lines.push(`_${getDayName(sch.date)} ${sch.shift} Shift_`);
+    lines.push(`_${formatDateDisplay(sch.date)}_`);
+    lines.push(`_Start Time: ${sch.startTime} - ${sch.endTime}_`);
+    if (sch.supervisor && sch.supervisor.trim()) lines.push(`_Supervisor: ${sch.supervisor.trim()}_`);
+    lines.push("__________________________________");
+    lines.push("");
+
+    d.roles.forEach(role => {
+      const assigned = sortEntriesAlpha(sch.entries.filter(en => en.roleId === role.id));
+      const active = assigned.filter(en => !en.flagOff);
+      lines.push(`_${role.name}_`);
+      lines.push(`${active.length}`);
+      if (assigned.length > 0) {
+        assigned.forEach((en, idx) => {
+          const emp = getEmp(en.empId);
+          if (!emp) return;
+          let line = `${idx + 1}. ${emp.name}`;
+
+          if (en.flagOff) line += ` _*OFF*_`;
+          lines.push(line);
+        });
+      }
+      lines.push("");
+    });
+
+    if (sch.footer && sch.footer.trim()) {
+      lines.push(`*${sch.footer.trim()}*`);
+      lines.push("");
+    }
+    lines.push("*THANK YOU*");
+    return lines.join("\n");
+  }
+
+  function updateWhatsAppPreview() {
+    const sch = {
+      date: document.getElementById("sch-date").value,
+      shift: document.getElementById("sch-shift").value,
+      deptId: document.getElementById("sch-dept").value,
+      team: document.getElementById("sch-team").value,
+      startTime: document.getElementById("sch-start").value,
+      endTime: document.getElementById("sch-end").value,
+      supervisor: document.getElementById("sch-supervisor").value,
+      revision: document.getElementById("sch-rev").value,
+      footer: document.getElementById("sch-footer").value,
+      entries: currentDraft.entries
+    };
+    document.getElementById("wa-output").value = buildWhatsAppText(sch);
+  }
+
+  document.getElementById("btn-copy-wa").addEventListener("click", () => {
+    const txt = document.getElementById("wa-output").value;
+    navigator.clipboard.writeText(txt).then(() => toast("WhatsApp text copied to clipboard!"));
+  });
+
+  document.getElementById("btn-save-schedule").addEventListener("click", () => {
+    const deptId = document.getElementById("sch-dept").value;
+    if (!deptId) return;
+    if (!currentDraft.entries.length) {
+      toast("Assign at least one employee before saving.");
+      return;
+    }
+    const newSch = {
+      id: uid("sch"),
+      date: document.getElementById("sch-date").value,
+      shift: document.getElementById("sch-shift").value,
+      deptId,
+      team: document.getElementById("sch-team").value.trim(),
+      startTime: document.getElementById("sch-start").value,
+      endTime: document.getElementById("sch-end").value,
+      supervisor: document.getElementById("sch-supervisor").value.trim() || "Supervisor",
+      revision: document.getElementById("sch-rev").value,
+      isHoliday: document.getElementById("sch-holiday").checked,
+      footer: document.getElementById("sch-footer").value.trim(),
+      entries: currentDraft.entries.map(e => ({
+        roleId: e.roleId,
+        empId: e.empId,
+        flagOff: !!e.flagOff,
+        status: e.flagOff ? "OFF" : "Scheduled",
+        note: e.note || ""
+      }))
+    };
+    data.schedules.unshift(newSch);
+    saveData();
+    toast("Schedule saved as a separate WhatsApp message!");
+    refreshScheduleSelectors();
+    renderWaQueue();
+  });
+
+  document.getElementById("btn-clone-prev").addEventListener("click", () => {
+    const deptId = document.getElementById("sch-dept").value;
+    const prev = data.schedules.find(s => s.deptId === deptId);
+    if (!prev) {
+      toast("No previous schedule found for this department.");
+      return;
+    }
+    document.getElementById("sch-start").value = prev.startTime;
+    document.getElementById("sch-end").value = prev.endTime;
+    document.getElementById("sch-team").value = prev.team || "";
+    currentDraft.entries = prev.entries.map(e => ({
+      roleId: e.roleId,
+      empId: e.empId,
+      flagOff: false,
+      status: "Scheduled",
+      note: ""
+    }));
+    renderRoleBuilder();
+    toast("Cloned previous shift! Adjust only the changes.");
+  });
+
+  document.getElementById("btn-open-print").addEventListener("click", () => {
+    document.querySelector('.nav-btn[data-tab="print"]').click();
+  });
+
+  ["sch-date", "sch-shift", "sch-dept", "sch-team", "sch-start", "sch-end", "sch-supervisor", "sch-rev", "sch-footer", "sch-holiday"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => {
+      if (id === "sch-supervisor") updateWhatsAppPreview();
+    });
+    document.getElementById(id).addEventListener("change", () => {
+      if (id === "sch-date" || id === "sch-holiday") updateTierDisplay();
+      if (id === "sch-dept") {
+        currentDraft.entries = [];
+        renderRoleBuilder();
+      } else {
+        updateWhatsAppPreview();
+      }
+    });
+  });
+  document.getElementById("builder-search").addEventListener("input", renderRoleBuilder);
+
+  /* ==================== TAB 2: ATTENDANCE ==================== */
+  function refreshScheduleSelectors() {
+    ["att-schedule-select", "print-schedule-select"].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = "";
+      data.schedules.forEach(s => {
+        const d = getDept(s.deptId);
+        const o = document.createElement("option");
+        o.value = s.id;
+        o.textContent = `${formatDateDisplay(s.date)} | ${s.shift} | ${d ? d.name : "?"} ${s.team ? "(" + s.team + ")" : ""} [${s.revision}]`;
+        sel.appendChild(o);
+      });
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
+  }
+
+  function renderAttendanceTab() {
+    refreshScheduleSelectors();
+    const schId = document.getElementById("att-schedule-select").value;
+    const filterSel = document.getElementById("att-filter");
+    const prevFilter = filterSel.value || "ALL";
+    const sch = data.schedules.find(s => s.id === schId);
+    const tbody = document.getElementById("att-tbody");
+    const statsEl = document.getElementById("att-stats");
+    tbody.innerHTML = "";
+    if (!sch) {
+      filterSel.innerHTML = `<option value="ALL">All Roles</option>`;
+      statsEl.innerHTML = `<div class="muted">No saved schedules yet. Build and save one in Daily Schedule.</div>`;
+      return;
+    }
+
+    const d = getDept(sch.deptId);
+    filterSel.innerHTML = `<option value="ALL">All Roles</option>`;
+    if (d) {
+      d.roles.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r.id;
+        opt.textContent = r.name;
+        filterSel.appendChild(opt);
+      });
+    }
+    if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+    const filter = filterSel.value;
+
+    const total = sch.entries.length;
+    const rolesUsed = new Set(sch.entries.map(e => e.roleId)).size;
+
+    statsEl.innerHTML = `
+      <div class="stat"><div class="label">Scheduled Staff</div><div class="value">${total}</div></div>
+      <div class="stat"><div class="label">Roles Covered</div><div class="value" style="color:var(--accent);">${rolesUsed}</div></div>
+      <div class="stat"><div class="label">Shift</div><div class="value" style="font-size:16px;">${sch.shift} (${sch.startTime}–${sch.endTime})</div></div>
+    `;
+
+    if (!d) return;
+    d.roles.forEach(role => {
+      if (filter !== "ALL" && role.id !== filter) return;
+      const assigned = sortEntriesAlpha(sch.entries.filter(en => en.roleId === role.id));
+      assigned.forEach((en, idx) => {
+        const emp = getEmp(en.empId);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${idx + 1}</strong></td>
+          <td>${role.name}</td>
+          <td><strong>${emp ? emp.name : "Unknown"}</strong></td>
+          <td class="muted">${formatDateDisplay(sch.date)} · ${sch.shift}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  document.getElementById("att-schedule-select").addEventListener("change", renderAttendanceTab);
+  document.getElementById("att-filter").addEventListener("change", renderAttendanceTab);
+  document.getElementById("btn-att-copy-wa").addEventListener("click", () => {
+    const sch = data.schedules.find(s => s.id === document.getElementById("att-schedule-select").value);
+    if (!sch) return;
+    navigator.clipboard.writeText(buildWhatsAppText(sch)).then(() => toast("WhatsApp schedule copied!"));
+  });
+  document.getElementById("btn-att-open-print").addEventListener("click", () => {
+    const schId = document.getElementById("att-schedule-select").value;
+    if (schId) document.getElementById("print-schedule-select").value = schId;
+    document.querySelector('.nav-btn[data-tab="print"]').click();
+  });
+
+  /* ==================== TAB 3: FAIRNESS ==================== */
+  function renderFairnessTab() {
+    populateFairFilterRoleSelect();
+    const deptFilter = document.getElementById("fair-dept").value || "ALL";
+    const roleFilter = document.getElementById("fair-role").value || "ALL";
+    const windowMode = document.getElementById("fair-window-mode")?.value || "current";
+    const search = (document.getElementById("fair-search").value || "").toLowerCase();
+    const { rows, avgScheduled, win } = computeFairnessMetrics(deptFilter, roleFilter, windowMode);
+
+    document.getElementById("fair-window-label").textContent = windowMode === "all"
+      ? "All Saved Schedules (Cumulative)"
+      : `${formatDateDisplay(win.start)} → ${formatDateDisplay(win.end)} (Resets Weekly)`;
+    const filtered = rows.filter(r => !search || r.emp.name.toLowerCase().includes(search));
+    const behindCount = filtered.filter(r => r.guidance === "Behind").length;
+
+    document.getElementById("fair-stats").innerHTML = `
+      <div class="stat"><div class="label">Employees Shown</div><div class="value">${filtered.length}</div></div>
+      <div class="stat"><div class="label">Avg Shifts Scheduled</div><div class="value" style="color:var(--accent);">${avgScheduled.toFixed(1)}</div></div>
+      <div class="stat"><div class="label">Falling Behind</div><div class="value" style="color:var(--danger);">${behindCount}</div></div>
+    `;
+
+    const tbody = document.getElementById("fair-tbody");
+    tbody.innerHTML = "";
+    filtered.forEach(r => {
+      const d = getDept(r.emp.deptId);
+      const roleObj = getRole(r.emp.deptId, r.emp.roleId);
+      const badgeCls = r.guidance === "Behind" ? "badge-behind" : (r.guidance === "Ahead" ? "badge-ahead" : "badge-ontrack");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${r.emp.name}</strong></td>
+        <td><span class="badge badge-dept">${d ? d.name : ""}</span> <span class="muted">${roleObj ? roleObj.name : ""}</span></td>
+        <td><strong>${r.scheduled}</strong></td>
+        <td><span class="badge ${badgeCls}">${r.guidance}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById("fair-dept").addEventListener("change", () => {
+    populateFairFilterRoleSelect();
+    renderFairnessTab();
+  });
+  document.getElementById("fair-role").addEventListener("change", renderFairnessTab);
+  document.getElementById("fair-window-mode").addEventListener("change", renderFairnessTab);
+  document.getElementById("fair-search").addEventListener("input", renderFairnessTab);
+  document.getElementById("btn-export-csv").addEventListener("click", () => {
+    const deptFilter = document.getElementById("fair-dept").value || "ALL";
+    const roleFilter = document.getElementById("fair-role").value || "ALL";
+    const windowMode = document.getElementById("fair-window-mode")?.value || "current";
+    const { rows, win } = computeFairnessMetrics(deptFilter, roleFilter, windowMode);
+    const lines = ["Employee,Department,Role,Scheduled,Guidance,Window_Start,Window_End"];
+    rows.forEach(r => {
+      const d = getDept(r.emp.deptId);
+      const roleObj = getRole(r.emp.deptId, r.emp.roleId);
+      const startLbl = windowMode === "all" ? "ALL" : win.start;
+      const endLbl = windowMode === "all" ? "ALL" : win.end;
+      lines.push(`"${r.emp.name}","${d ? d.name : ""}","${roleObj ? roleObj.name : ""}",${r.scheduled},"${r.guidance}","${startLbl}","${endLbl}"`);
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `fairness_${win.start}_to_${win.end}.csv`;
+    a.click();
+    toast("CSV exported!");
+  });
+
+  /* ==================== TAB 4: ROSTER & DEPTS ==================== */
+  function renderRosterTab() {
+    populateDeptSelects();
+    const listArea = document.getElementById("dept-list-area");
+    listArea.innerHTML = "";
+    data.departments.forEach(d => {
+      const empCount = data.employees.filter(e => e.deptId === d.id).length;
+      const box = document.createElement("div");
+      box.className = "role-box";
+      box.innerHTML = `
+        <div class="role-box-head">
+          <div class="role-box-title">${d.name} (${d.roles.length} roles, ${empCount} staff)</div>
+          <button type="button" class="btn btn-sm btn-danger del-dept-btn">Delete Dept</button>
+        </div>
+        <div style="padding:8px 12px; display:flex; flex-wrap:wrap; gap:6px;">
+          ${d.roles.map(r => `<span class="badge badge-dept">${r.name}</span>`).join("")}
+        </div>
+      `;
+      box.querySelector(".del-dept-btn").addEventListener("click", () => {
+        if (data.departments.length <= 1) {
+          toast("At least one department must remain.");
+          return;
+        }
+        const ok = confirm(`Delete department "${d.name}"? Employees under it will be moved to another department, and saved schedules for "${d.name}" will also be removed.`);
+        if (!ok) return;
+        const fallback = data.departments.find(x => x.id !== d.id);
+        const fallbackRoleId = fallback && fallback.roles[0] ? fallback.roles[0].id : "";
+        data.employees.forEach(e => {
+          if (e.deptId === d.id && fallback) {
+            e.deptId = fallback.id;
+            e.roleId = fallbackRoleId;
+          }
+        });
+        data.departments = data.departments.filter(x => x.id !== d.id);
+        data.schedules = data.schedules.filter(s => s.deptId !== d.id);
+        if (document.getElementById("sch-dept").value === d.id && fallback) {
+          document.getElementById("sch-dept").value = fallback.id;
+          currentDraft.entries = [];
+        }
+        saveData();
+        populateDeptSelects();
+        renderRosterTab();
+        renderRoleBuilder();
+        refreshScheduleSelectors();
+        toast(`Department "${d.name}" deleted.`);
+      });
+      listArea.appendChild(box);
+    });
+
+    const fDept = document.getElementById("emp-filter-dept").value || "ALL";
+    const fRole = document.getElementById("emp-filter-role").value || "ALL";
+    const fSearch = (document.getElementById("emp-filter-search").value || "").toLowerCase();
+    const tbody = document.getElementById("emp-tbody");
+    tbody.innerHTML = "";
+    const filteredEmps = data.employees
+      .filter(e => fDept === "ALL" || e.deptId === fDept)
+      .filter(e => fRole === "ALL" || e.roleId === fRole)
+      .filter(e => !fSearch || e.name.toLowerCase().includes(fSearch))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const selectAllCb = document.getElementById("emp-select-all");
+    const countSpan = document.getElementById("emp-selected-count");
+    const bulkRemBtn = document.getElementById("btn-bulk-remove-emp");
+    if (selectAllCb) selectAllCb.checked = false;
+
+    const syncBulkUi = () => {
+      const checked = [...tbody.querySelectorAll(".emp-row-cb:checked")];
+      if (countSpan) countSpan.textContent = String(checked.length);
+      if (bulkRemBtn) bulkRemBtn.disabled = checked.length === 0;
+      if (selectAllCb) {
+        selectAllCb.checked = filteredEmps.length > 0 && checked.length === filteredEmps.length;
+      }
+    };
+
+    filteredEmps.forEach(emp => {
+      const d = getDept(emp.deptId);
+      const r = getRole(emp.deptId, emp.roleId);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="checkbox" class="emp-row-cb" data-id="${emp.id}" style="width:auto;" /></td>
+        <td><strong>${emp.name}</strong></td>
+        <td>${d ? d.name : ""} / <span class="muted">${r ? r.name : ""}</span></td>
+        <td>${emp.pref || "Any"}</td>
+        <td><button class="btn btn-sm btn-danger">Remove</button></td>
+      `;
+      tr.querySelector(".emp-row-cb").addEventListener("change", syncBulkUi);
+      tr.querySelector("button").addEventListener("click", () => {
+        if (!confirm(`Delete "${emp.name}" from the employee directory?`)) return;
+        data.employees = data.employees.filter(x => x.id !== emp.id);
+        currentDraft.entries = currentDraft.entries.filter(x => x.empId !== emp.id);
+        data.schedules.forEach(s => {
+          s.entries = s.entries.filter(x => x.empId !== emp.id);
+        });
+        saveData();
+        renderRosterTab();
+        renderRoleBuilder();
+        toast(`"${emp.name}" removed.`);
+      });
+      tbody.appendChild(tr);
+    });
+    syncBulkUi();
+  }
+
+  document.getElementById("emp-dept").addEventListener("change", populateEmpRoleSelect);
+  document.getElementById("emp-filter-dept").addEventListener("change", () => {
+    populateEmpFilterRoleSelect();
+    renderRosterTab();
+  });
+  document.getElementById("emp-filter-role").addEventListener("change", renderRosterTab);
+  document.getElementById("emp-filter-search").addEventListener("input", renderRosterTab);
+  document.getElementById("emp-select-all").addEventListener("change", (ev) => {
+    const checked = ev.target.checked;
+    document.querySelectorAll("#emp-tbody .emp-row-cb").forEach(cb => { cb.checked = checked; });
+    const countSpan = document.getElementById("emp-selected-count");
+    const bulkRemBtn = document.getElementById("btn-bulk-remove-emp");
+    const cnt = document.querySelectorAll("#emp-tbody .emp-row-cb:checked").length;
+    if (countSpan) countSpan.textContent = String(cnt);
+    if (bulkRemBtn) bulkRemBtn.disabled = cnt === 0;
+  });
+  document.getElementById("btn-bulk-remove-emp").addEventListener("click", () => {
+    const ids = new Set([...document.querySelectorAll("#emp-tbody .emp-row-cb:checked")].map(cb => cb.dataset.id));
+    if (!ids.size) return;
+    if (!confirm(`Remove ${ids.size} selected employee(s) from the directory and schedules?`)) return;
+    data.employees = data.employees.filter(x => !ids.has(x.id));
+    currentDraft.entries = currentDraft.entries.filter(x => !ids.has(x.empId));
+    data.schedules.forEach(s => {
+      s.entries = s.entries.filter(x => !ids.has(x.empId));
+    });
+    saveData();
+    renderRosterTab();
+    renderRoleBuilder();
+    toast(`Removed ${ids.size} employee(s).`);
+  });
+
+  document.getElementById("btn-add-dept").addEventListener("click", () => {
+    const name = document.getElementById("new-dept-name").value.trim().toUpperCase();
+    if (!name) return;
+    if (data.departments.some(d => d.name.toUpperCase() === name.toUpperCase())) {
+      toast(`Department "${name}" already exists.`);
+      return;
+    }
+    data.departments.push({ id: uid("d"), name, roles: [{ id: uid("r"), name: "TEAM LEADER", target: 1 }] });
+    document.getElementById("new-dept-name").value = "";
+    saveData();
+    renderRosterTab();
+    toast(`Department ${name} added!`);
+  });
+
+  document.getElementById("btn-add-role").addEventListener("click", () => {
+    const deptId = document.getElementById("role-dept-select").value;
+    const name = document.getElementById("new-role-name").value.trim();
+    const d = getDept(deptId);
+    if (!d || !name) return;
+    d.roles.push({ id: uid("r"), name });
+    document.getElementById("new-role-name").value = "";
+    saveData();
+    renderRosterTab();
+    toast(`Role ${name} added under ${d.name}!`);
+  });
+
+  document.getElementById("btn-add-emp").addEventListener("click", () => {
+    const name = document.getElementById("emp-name").value.trim();
+    const deptId = document.getElementById("emp-dept").value;
+    const roleId = document.getElementById("emp-role").value;
+    const pref = document.getElementById("emp-shift").value;
+    if (!name || !deptId) return;
+    data.employees.push({ id: uid("e"), name, deptId, roleId, pref });
+    document.getElementById("emp-name").value = "";
+    saveData();
+    renderRosterTab();
+    toast(`${name} added to directory!`);
+  });
+
+  function parseBulkNames(raw) {
+    const lines = (raw || "").split(/\r?\n/);
+    const results = [];
+    lines.forEach(line => {
+      let s = line.trim();
+      if (!s) return;
+      // Strip leading numbering like "1.", "1)", "1 -", "•", "*"
+      s = s.replace(/^(?:\d+[.)\-:]?|[•*\-])\s*/, "").trim();
+      // Strip WhatsApp italics/bold wrappers
+      s = s.replace(/^[_*]+|[_*]+$/g, "").trim();
+      // Detect trailing "- GP" or "(GP)" if present
+      let detectedTag = null;
+      const tagMatch = s.match(/\s*[-–(]\s*(GP|AGENCY|TEMP|MAIN)\s*\)?$/i);
+      if (tagMatch) {
+        detectedTag = tagMatch[1].toUpperCase() === "MAIN" ? "Main" : tagMatch[1].toUpperCase();
+        s = s.slice(0, tagMatch.index).trim();
+      }
+      // Collapse inner whitespace
+      s = s.replace(/\s+/g, " ").trim();
+      if (s.length >= 2) {
+        results.push({ name: s, detectedTag });
+      }
+    });
+    return results;
+  }
+
+  function updateBulkPreview() {
+    const ta = document.getElementById("bulk-emp-text");
+    const lbl = document.getElementById("bulk-preview-count");
+    if (!ta || !lbl) return;
+    const parsed = parseBulkNames(ta.value);
+    const existingSet = new Set(data.employees.map(e => e.name.toLowerCase()));
+    const newCount = parsed.filter(p => !existingSet.has(p.name.toLowerCase())).length;
+    const dupCount = parsed.length - newCount;
+    lbl.textContent = `${newCount} new name(s) ready${dupCount ? `, ${dupCount} duplicate(s) skipped` : ""}`;
+  }
+
+  document.getElementById("bulk-emp-text").addEventListener("input", updateBulkPreview);
+
+  document.getElementById("bulk-txt-file").addEventListener("change", (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ta = document.getElementById("bulk-emp-text");
+      ta.value = (ta.value ? ta.value.trim() + "\n" : "") + String(reader.result || "");
+      updateBulkPreview();
+      toast(`Loaded ${file.name}`);
+    };
+    reader.readAsText(file);
+    ev.target.value = "";
+  });
+
+  document.getElementById("btn-bulk-add-emp").addEventListener("click", () => {
+    const ta = document.getElementById("bulk-emp-text");
+    const deptId = document.getElementById("emp-dept").value;
+    const roleId = document.getElementById("emp-role").value;
+    const pref = document.getElementById("emp-shift").value;
+    if (!deptId) return;
+
+    const parsed = parseBulkNames(ta.value);
+    if (!parsed.length) {
+      toast("Paste or load at least one employee name first.");
+      return;
+    }
+
+    const existingSet = new Set(data.employees.map(e => e.name.toLowerCase()));
+    let added = 0;
+    let skipped = 0;
+    parsed.forEach(item => {
+      const key = item.name.toLowerCase();
+      if (existingSet.has(key)) {
+        skipped += 1;
+        return;
+      }
+      existingSet.add(key);
+      data.employees.push({
+        id: uid("e"),
+        name: item.name,
+        deptId,
+        roleId,
+        pref
+      });
+      added += 1;
+    });
+
+    saveData();
+    ta.value = "";
+    updateBulkPreview();
+    renderRosterTab();
+    renderRoleBuilder();
+    toast(`Added ${added} employee(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ""}.`);
+  });
+
+  /* ==================== TAB 5: A4 PRINT SHEET ==================== */
+  function renderPrintTab() {
+    refreshScheduleSelectors();
+    const schId = document.getElementById("print-schedule-select").value;
+    const sch = data.schedules.find(s => s.id === schId);
+    const area = document.getElementById("a4-sheet-area");
+    if (!sch) {
+      area.innerHTML = `<p class="muted">No saved schedule available to print.</p>`;
+      return;
+    }
+    const d = getDept(sch.deptId);
+    const flatRows = [];
+    d.roles.forEach(role => {
+      const assigned = sortEntriesAlpha(sch.entries.filter(en => en.roleId === role.id));
+      if (!assigned.length) return;
+      flatRows.push({ type: "role", role, assigned });
+      assigned.forEach((en, idx) => {
+        flatRows.push({ type: "emp", role, en, idx });
+      });
+    });
+
+    const mid = Math.ceil(flatRows.length / 2);
+    const halves = [flatRows.slice(0, mid), flatRows.slice(mid)];
+
+    function renderHalfTable(items) {
+      const body = items.map(item => {
+        if (item.type === "role") {
+          const activeCnt = item.assigned.filter(x => !x.flagOff).length;
+          return `<tr class="role-print-header"><td colspan="5" style="background:#eef3f8; font-weight:700;">${item.role.name} (${activeCnt})</td></tr>`;
+        }
+        const emp = getEmp(item.en.empId);
+        const off = item.en.flagOff ? "OFF" : "";
+        return `
+          <tr>
+            <td style="width:26px; text-align:center;"><strong>${item.idx + 1}</strong></td>
+            <td>${emp ? emp.name : "Unknown"}</td>
+            <td style="width:46px;">${off}</td>
+            <td style="width:28px; text-align:center;">☐</td>
+            <td class="sign-box"></td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:26px; text-align:center;">#</th>
+              <th>Employee Name</th>
+              <th>Tag</th>
+              <th style="text-align:center;">Tick</th>
+              <th>Signature</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      `;
+    }
+
+    area.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #162032; padding-bottom:6px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0; font-size:16px;">${d ? d.name : ""} ${sch.team ? "- " + sch.team : ""} — CLOCK-IN SIGN-IN SHEET</h2>
+          <div style="font-size:11px; margin-top:3px;"><strong>Date:</strong> ${getDayName(sch.date)}, ${formatDateDisplay(sch.date)} &nbsp;|&nbsp; <strong>Shift:</strong> ${sch.shift} (${sch.startTime}–${sch.endTime})</div>
+        </div>
+        <div style="text-align:right; font-size:11px;">
+          <div><strong>Supervisor:</strong> ${sch.supervisor || "—"}</div>
+          <div><strong>Revision:</strong> ${sch.revision}</div>
+        </div>
+      </div>
+      <div class="a4-two-col">
+        ${renderHalfTable(halves[0])}
+        ${renderHalfTable(halves[1])}
+      </div>
+      <div style="margin-top:10px; font-size:10px; color:#444;">
+        <em>Note: Names are sorted alphabetically within each role across two side-by-side columns on A4 to save paper.</em>
+      </div>
+    `;
+  }
+  document.getElementById("print-schedule-select").addEventListener("change", renderPrintTab);
+
+  /* ==================== TAB 6: SETTINGS & BACKUP ==================== */
+  function renderSettingsTab() {
+    document.getElementById("set-week-start").value = String(data.settings.weekStartDay);
+    document.getElementById("set-mult-wk").value = data.settings.multWeekday;
+    document.getElementById("set-mult-sat").value = data.settings.multSaturday;
+    document.getElementById("set-mult-sun").value = data.settings.multSunday;
+  }
+
+  document.getElementById("btn-save-settings").addEventListener("click", () => {
+    data.settings.weekStartDay = Number(document.getElementById("set-week-start").value);
+    data.settings.multWeekday = Number(document.getElementById("set-mult-wk").value) || 1.0;
+    data.settings.multSaturday = Number(document.getElementById("set-mult-sat").value) || 1.5;
+    data.settings.multSunday = Number(document.getElementById("set-mult-sun").value) || 2.0;
+    saveData();
+    updateTierDisplay();
+    toast("Settings saved!");
+  });
+
+  document.getElementById("btn-export-json").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `shiftsync_backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    toast("Backup exported!");
+  });
+
+  document.getElementById("input-import-json").addEventListener("change", (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.departments && parsed.employees && parsed.schedules) {
+          data = parsed;
+          saveData();
+          populateDeptSelects();
+          renderRoleBuilder();
+          refreshScheduleSelectors();
+          renderWaQueue();
+          toast("Backup imported successfully!");
+        } else {
+          toast("Invalid backup file format.");
+        }
+      } catch (e) {
+        toast("Could not read JSON backup.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btn-clear-schedules").addEventListener("click", () => {
+    if (!confirm("Clear all saved schedules and attendance history? Your departments, roles, and employee directory will be kept.")) return;
+    data.schedules = [];
+    currentDraft.entries = [];
+    saveData();
+    renderRoleBuilder();
+    refreshScheduleSelectors();
+    renderWaQueue();
+    if (document.getElementById("tab-attendance").classList.contains("active")) renderAttendanceTab();
+    if (document.getElementById("tab-fairness").classList.contains("active")) renderFairnessTab();
+    if (document.getElementById("tab-print").classList.contains("active")) renderPrintTab();
+    toast("All schedules cleared. Departments and employees kept.");
+  });
+
+  document.getElementById("btn-reset-demo").addEventListener("click", () => {
+    if (!confirm("Reset all local data to the default sample departments and employees?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    data = loadData();
+    currentDraft.entries = [];
+    populateDeptSelects();
+    renderRoleBuilder();
+    refreshScheduleSelectors();
+    renderWaQueue();
+    toast("Sample data restored.");
+  });
+
+  function renderWaQueue() {
+    const list = document.getElementById("wa-queue-list");
+    const countEl = document.getElementById("wa-queue-count");
+    if (!list || !countEl) return;
+    countEl.textContent = `${data.schedules.length} saved`;
+    list.innerHTML = "";
+    if (!data.schedules.length) {
+      list.innerHTML = `<div class="muted">No saved schedules yet.</div>`;
+      return;
+    }
+    data.schedules.forEach(s => {
+      const d = getDept(s.deptId);
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:8px; background:var(--surface-alt); flex-wrap:wrap;";
+      row.innerHTML = `
+        <div>
+          <strong>${d ? d.name : "?"} ${s.shift} Shift</strong>
+          <span class="muted"> — ${formatDateDisplay(s.date)} (${s.startTime}–${s.endTime})</span>
+          ${s.supervisor ? `<span class="muted"> · Sup: <strong>${s.supervisor}</strong></span>` : ""}
+          ${s.revision !== "Standard" ? `<span class="badge badge-ahead" style="margin-left:4px;">${s.revision}</span>` : ""}
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm copy-one-btn">Copy Message</button>
+          <button type="button" class="btn btn-sm btn-secondary load-one-btn">Load</button>
+        </div>
+      `;
+      row.querySelector(".copy-one-btn").addEventListener("click", () => {
+        const txt = buildWhatsAppText(s);
+        navigator.clipboard.writeText(txt).then(() => toast(`Copied ${d ? d.name : ""} ${s.shift} Shift message!`));
+      });
+      row.querySelector(".load-one-btn").addEventListener("click", () => {
+        document.getElementById("sch-date").value = s.date;
+        document.getElementById("sch-shift").value = s.shift;
+        if (d) document.getElementById("sch-dept").value = d.id;
+        document.getElementById("sch-team").value = s.team || "";
+        document.getElementById("sch-start").value = s.startTime;
+        document.getElementById("sch-end").value = s.endTime;
+        document.getElementById("sch-supervisor").value = s.supervisor || "";
+        document.getElementById("sch-rev").value = s.revision || "Standard";
+        document.getElementById("sch-holiday").checked = !!s.isHoliday;
+        document.getElementById("sch-footer").value = s.footer || "";
+        currentDraft.entries = s.entries.map(e => ({
+          roleId: e.roleId,
+          empId: e.empId,
+          flagOff: !!e.flagOff,
+          status: e.status || "Scheduled",
+          note: e.note || ""
+        }));
+        updateTierDisplay();
+        renderRoleBuilder();
+        toast("Loaded schedule into builder.");
+      });
+      list.appendChild(row);
+    });
+  }
+
+  /* ==================== INIT ==================== */
+  document.getElementById("sch-date").value = new Date().toISOString().slice(0, 10);
+  populateDeptSelects();
+  updateTierDisplay();
+  renderRoleBuilder();
+  refreshScheduleSelectors();
+  renderWaQueue();
+})();
+</script>
+</body>
+</html>
