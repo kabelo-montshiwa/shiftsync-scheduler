@@ -344,8 +344,23 @@
   @media (max-width: 768px) {
     .topbar { padding: 10px 12px; gap: 8px; }
     .brand h1 { font-size: 16px; }
-    .nav-tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-    .nav-btn { white-space: nowrap; flex: 0 0 auto; padding: 6px 11px; font-size: 12px; }
+    .nav-tabs {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      overflow-x: visible;
+      padding-bottom: 0;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: center;
+      white-space: normal;
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      justify-content: center;
+    }
     .container { margin: 12px auto; padding: 0 10px 30px; }
     .card { padding: 12px; }
     .row > .field { min-width: 100%; max-width: 100% !important; }
