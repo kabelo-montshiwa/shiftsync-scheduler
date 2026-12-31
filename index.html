@@ -326,7 +326,18 @@
       padding: 0 !important;
     }
     .a4-sheet table th { background: #eaeaea !important; color: #000 !important; }
-    .a4-sheet table td, .a4-sheet table th { border: 1px solid #333; padding: 3px 4px; }
+    .a4-sheet table td, .a4-sheet table th { border: 1px solid #333; padding: 2px 4px; }
+    .a4-two-col {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px !important;
+      align-items: start !important;
+    }
+    .a4-two-col table {
+      width: 100% !important;
+      table-layout: fixed;
+    }
+    .sign-box { height: 16px; width: 58px; }
     .role-print-header { background: #f0f0f0 !important; font-weight: bold; }
   }
   .a4-sheet table th, .a4-sheet table td {
@@ -703,18 +714,18 @@
         <div class="row" style="margin-bottom:12px;">
           <div class="field">
             <label>New Department Name <span style="color:var(--danger);">*</span></label>
-            <input type="text" id="new-dept-name" placeholder="e.g. RETURNS, SORTATION" />
+            <input type="text" id="new-dept-name" placeholder="e.g. RETURNS, SORTATION" required />
           </div>
           <button class="btn btn-sm" id="btn-add-dept">Add Dept</button>
         </div>
         <div class="row" style="margin-bottom:12px;">
           <div class="field">
             <label>Add Role Under Department <span style="color:var(--danger);">*</span></label>
-            <select id="role-dept-select"></select>
+            <select id="role-dept-select" required></select>
           </div>
           <div class="field">
             <label>Role / Zone Name <span style="color:var(--danger);">*</span></label>
-            <input type="text" id="new-role-name" placeholder="e.g. PICKERS, STOWERS" />
+            <input type="text" id="new-role-name" placeholder="e.g. PICKERS, STOWERS" required />
           </div>
 
           <button class="btn btn-sm btn-accent" id="btn-add-role">Add Role</button>
@@ -729,23 +740,24 @@
         </div>
         <div class="row" style="margin-bottom:10px;">
           <div class="field">
-            <label>Full Name</label>
-            <input type="text" id="emp-name" placeholder="e.g. Thabo Ndlovu" />
+            <label>Full Name <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="emp-name" placeholder="e.g. Thabo Ndlovu" required />
           </div>
           <div class="field">
-            <label>Department</label>
-            <select id="emp-dept"></select>
+            <label>Department <span style="color:var(--danger);">*</span></label>
+            <select id="emp-dept" required></select>
           </div>
         </div>
         <div class="row" style="margin-bottom:12px;">
           <div class="field">
-            <label>Default Role</label>
-            <select id="emp-role"></select>
+            <label>Default Role <span style="color:var(--danger);">*</span></label>
+            <select id="emp-role" required></select>
           </div>
 
-          <div class="field" style="max-width:120px;">
-            <label>Shift Pref</label>
-            <select id="emp-shift">
+          <div class="field" style="max-width:140px;">
+            <label>Shift Pref <span style="color:var(--danger);">*</span></label>
+            <select id="emp-shift" required>
+              <option value="">-- Select Pref --</option>
               <option value="Any">Any</option>
               <option value="Day">Day</option>
               <option value="Midday">Midday</option>
@@ -1202,7 +1214,7 @@
         o.value = "ALL"; o.textContent = "All Departments";
         sel.appendChild(o);
       }
-      if (id === "sch-dept") {
+      if (id === "sch-dept" || id === "role-dept-select" || id === "emp-dept") {
         const o = document.createElement("option");
         o.value = ""; o.textContent = "-- Select Department --";
         sel.appendChild(o);
@@ -1279,6 +1291,9 @@
     const deptId = document.getElementById("emp-dept").value;
     const sel = document.getElementById("emp-role");
     sel.innerHTML = "";
+    const ph = document.createElement("option");
+    ph.value = ""; ph.textContent = "-- Select Role --";
+    sel.appendChild(ph);
     const d = getDept(deptId);
     if (!d) return;
     d.roles.forEach(r => {
@@ -1946,7 +1961,15 @@
     const deptId = document.getElementById("emp-dept").value;
     const roleId = document.getElementById("emp-role").value;
     const pref = document.getElementById("emp-shift").value;
-    if (!name || !deptId) return;
+    const missing = [];
+    if (!name) missing.push("Full Name");
+    if (!deptId) missing.push("Department");
+    if (!roleId) missing.push("Default Role");
+    if (!pref) missing.push("Shift Pref");
+    if (missing.length) {
+      toast("Please complete: " + missing.join(", "));
+      return;
+    }
     data.employees.push({ id: uid("e"), name, deptId, roleId, pref });
     document.getElementById("emp-name").value = "";
     saveData();
@@ -2012,7 +2035,14 @@
     const deptId = document.getElementById("emp-dept").value;
     const roleId = document.getElementById("emp-role").value;
     const pref = document.getElementById("emp-shift").value;
-    if (!deptId) return;
+    const missing = [];
+    if (!deptId) missing.push("Department");
+    if (!roleId) missing.push("Default Role");
+    if (!pref) missing.push("Shift Pref");
+    if (missing.length) {
+      toast("Please select: " + missing.join(", "));
+      return;
+    }
 
     const parsed = parseBulkNames(ta.value);
     if (!parsed.length) {
@@ -2076,16 +2106,14 @@
       const body = items.map(item => {
         if (item.type === "role") {
           const activeCnt = item.assigned.filter(x => !x.flagOff).length;
-          return `<tr class="role-print-header"><td colspan="5" style="background:#eef3f8; font-weight:700;">${item.role.name} (${activeCnt})</td></tr>`;
+          return `<tr class="role-print-header"><td colspan="4" style="background:#eef3f8; font-weight:700;">${item.role.name} (${activeCnt})</td></tr>`;
         }
         const emp = getEmp(item.en.empId);
-        const off = item.en.flagOff ? "OFF" : "";
         return `
           <tr>
-            <td style="width:26px; text-align:center;"><strong>${item.idx + 1}</strong></td>
+            <td style="width:24px; text-align:center;"><strong>${item.idx + 1}</strong></td>
             <td>${emp ? emp.name : "Unknown"}</td>
-            <td style="width:46px;">${off}</td>
-            <td style="width:28px; text-align:center;">☐</td>
+            <td style="width:26px; text-align:center;">☐</td>
             <td class="sign-box"></td>
           </tr>
         `;
@@ -2094,10 +2122,9 @@
         <table>
           <thead>
             <tr>
-              <th style="width:26px; text-align:center;">#</th>
+              <th style="width:24px; text-align:center;">#</th>
               <th>Employee Name</th>
-              <th>Tag</th>
-              <th style="text-align:center;">Tick</th>
+              <th style="width:26px; text-align:center;">Tick</th>
               <th>Signature</th>
             </tr>
           </thead>
