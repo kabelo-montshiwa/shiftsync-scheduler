@@ -451,7 +451,7 @@
         <input type="password" id="auth-pass" autocomplete="current-password" placeholder="Enter password" required />
       </div>
       <label style="display:inline-flex; align-items:center; gap:6px; margin-bottom:14px; font-weight:600; color:var(--text); cursor:pointer;">
-        <input type="checkbox" id="auth-remember" style="width:auto;" checked /> Keep me signed in on this device
+        <input type="checkbox" id="auth-remember" style="width:auto;" checked /> Keep me signed in for 12 hours
       </label>
       <button type="submit" class="btn" style="width:100%; justify-content:center; padding:10px;">Sign In</button>
     </form>
@@ -2420,9 +2420,15 @@
     });
   }
 
+  const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
   function showAppForUser(user, remember = true) {
     currentUser = user;
-    const payload = JSON.stringify({ username: user.username, role: user.role });
+    const payload = JSON.stringify({
+      username: user.username,
+      role: user.role,
+      expiresAt: Date.now() + SESSION_TTL_MS
+    });
     sessionStorage.setItem(SESSION_KEY, payload);
     if (remember) {
       localStorage.setItem(SESSION_KEY, payload);
@@ -2473,8 +2479,21 @@
   try {
     const savedSess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || "null");
     if (savedSess) {
-      const valid = data.users.find(x => x.username === savedSess.username);
-      if (valid) showAppForUser(valid);
+      const isExpired = !savedSess.expiresAt || Date.now() > savedSess.expiresAt;
+      if (isExpired) {
+        sessionStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(SESSION_KEY);
+      } else {
+        const valid = data.users.find(x => x.username === savedSess.username);
+        if (valid) {
+          currentUser = valid;
+          document.getElementById("auth-overlay").classList.add("hidden");
+          const pill = document.getElementById("user-pill");
+          pill.style.display = "inline-flex";
+          document.getElementById("user-pill-label").textContent = `${valid.username} (${valid.role})`;
+          applyRolePermissions();
+        }
+      }
     }
   } catch (e) {}
 })();
